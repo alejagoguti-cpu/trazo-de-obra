@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trazo de obra</title>
+<meta name="claude:search" content="App maestra de arquitectura y obra, con varios proyectos. En cada uno se sube el modelo de Revit, IFC, DXF, PDF o imágenes y la app arma los pisos, las especialidades (eléctrica, agua fría, agua caliente, sanitaria, incendio, aire), el 3D, las láminas y las cantidades. Los planos se dibujan en planta y se ven en 3D al instante. También lleva las tareas con sus fechas, el inventario de materiales, el historial y las fotos.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link rel="stylesheet" href="planos.css">
+<style>
+/* Una columna de decisiones: cómo va, qué toca hoy, actualizar. Azul = acción; verde y rojo = estado */
+:root{color-scheme:light;--bg:#edf0f6;--card:#fff;--ink:#0c0e14;--mute:#596173;--line:#dce1eb;--blue:#1d4dff;--yellow:#f3ee5f;--mint:#c4f3a6;--rose:#ffd5c9;--red:#c9300a;
+--f:"Host Grotesk","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--f);-webkit-font-smoothing:antialiased}
+.app{max-width:1080px;margin:auto;padding:16px 16px 48px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;letter-spacing:-.03em}
+nav{display:flex;gap:4px;background:var(--card);border-radius:99px;padding:5px}
+nav a{color:var(--ink);text-decoration:none;padding:9px 18px;border-radius:99px;font-weight:500}
+nav a:hover{background:var(--bg)}nav a[aria-current]{background:var(--ink);color:#fff}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.03em;text-wrap:balance}
+h1{font-size:32px;line-height:1.1}h2{font-size:23px}h3{font-size:18px;letter-spacing:-.02em}
+.mute{color:var(--mute)}p{margin:0}
+.t{background:var(--card);border-radius:24px;padding:24px;min-width:0}
+.stack{display:grid;gap:14px}section{scroll-margin-top:140px}
+button,.btn{font:600 16px var(--f);cursor:pointer;border:0;border-radius:99px;padding:13px 22px;background:var(--bg);color:var(--ink);min-height:48px}
+button:hover{filter:brightness(.95)}
+.go{background:var(--blue);color:#fff}
+.quiet{background:none;color:var(--blue);padding:13px 8px}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+.brand{color:var(--ink);text-decoration:none;min-height:44px;min-width:0}.brand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.15}.brand small{display:block;font-size:13px;font-weight:500;letter-spacing:0;color:var(--mute)}.brand svg{flex:none}
+.np{display:flex;align-items:center;justify-content:space-between;gap:20px;text-align:left;background:var(--blue);color:#fff;border-radius:24px;padding:28px;font-weight:400;font-size:17px;line-height:1.4}.np b{display:block;font-size:28px;font-weight:600;letter-spacing:-.03em;line-height:1.15;margin-bottom:6px}.np svg{width:52px;height:52px;flex:none;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round}
+.hb{display:flex;gap:8px;flex-wrap:wrap}
+.b3d a{position:absolute;inset:0;background:linear-gradient(#eef2fa,#fbfbfd);color:var(--ink);text-decoration:none}.b3d a img{width:100%;height:100%;object-fit:cover;display:block}.b3d a span{position:absolute;right:16px;bottom:16px;background:var(--card);border-radius:99px;padding:12px 20px;font-weight:600;box-shadow:0 4px 18px #0c0e1426}
+.pick small{display:block;font-weight:400;font-size:14px;color:var(--mute);margin-top:4px;line-height:1.35}
+.fl1{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0 0;font-size:15px}.fl1 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fl1 button{min-height:40px;padding:6px 12px;font-size:14px}
+.hero{display:grid;grid-template-columns:1fr 1fr;padding:0;overflow:hidden}
+.sum{padding:32px;display:flex;flex-direction:column;gap:14px;justify-content:center}
+#big{font-size:clamp(76px,11vw,124px);line-height:.9;font-weight:600;letter-spacing:-.065em;color:var(--blue)}
+.meter{position:relative;height:16px;border-radius:99px;background:var(--bg);margin-top:4px}
+.meter i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:var(--blue)}
+.meter u{position:absolute;top:-5px;bottom:-5px;width:3px;background:var(--ink);border-radius:2px}
+.b3d{position:relative;background:linear-gradient(160deg,#5f8dff,var(--blue));min-height:380px}
+#tower{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.row{display:grid;grid-template-columns:1fr auto;gap:6px 18px;align-items:center;padding:18px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .meter{height:10px;margin:4px 0}
+.row .meter u{top:-3px;bottom:-3px}
+.chip{display:inline-block;font-size:14px;font-weight:600;border-radius:99px;padding:3px 11px;background:var(--bg);margin-left:8px;letter-spacing:0;white-space:nowrap}
+.chip.bad{background:var(--rose);color:var(--red)}.chip.ok{background:var(--mint)}
+.check{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--line);cursor:pointer}
+.check input{width:24px;height:24px;accent-color:var(--blue);margin:0;flex:none}
+summary{cursor:pointer;font-weight:600;font-size:18px;letter-spacing:-.02em;padding:4px 0}
+.months{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin:14px 0 6px}
+.g{padding:9px 0}.g div{position:relative;height:26px;background:var(--bg);border-radius:9px;margin-top:5px}
+.g b{position:absolute;top:0;bottom:0;border-radius:9px;background:#b9ccff;overflow:hidden}
+.g b i{display:block;height:100%;background:var(--blue)}.g.late b{background:var(--rose)}.g.late b i{background:var(--red)}
+.g u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.leg{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:14px;color:var(--mute)}.leg i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.log{padding:16px 0;border-top:1px solid var(--line)}.log:first-child{border:0}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}
+.pics button{padding:0;border-radius:16px;overflow:hidden;aspect-ratio:1;min-height:0;position:relative}
+.pics img{width:100%;height:100%;object-fit:cover;display:block}
+.pics span{position:absolute;left:0;right:0;bottom:0;background:#0c0e14b8;color:#fff;font-size:13px;font-weight:500;padding:7px 10px;text-align:left}
+.log .pics,#upP{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}#upP:empty{display:none}#upP{margin:0}
+.pick{display:block;text-align:center;border:2px dashed #9fb0dc;border-radius:14px;padding:14px;font-weight:600;color:var(--blue);cursor:pointer}
+.file{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
+.file:focus-visible+.pick{outline:3px solid var(--ink)}
+#dPic{width:min(900px,calc(100vw - 24px))}#dPic img{width:100%;max-height:66vh;object-fit:contain;border-radius:16px;background:var(--bg);display:block;margin-bottom:14px}#dPic .act{margin-top:14px}
+dialog{border:0;border-radius:28px;padding:28px;width:min(460px,calc(100vw - 24px));color:var(--ink);background:var(--card);max-height:92vh;overflow:auto}
+dialog::backdrop{background:#0c0e1499}
+.mat{display:grid;grid-template-columns:1fr auto auto;gap:10px 22px;align-items:center;padding:18px 0;border-top:1px solid var(--line)}.mat:first-child{border:0}
+.mat .q{text-align:right;white-space:nowrap}.mat .q b{font-size:32px;font-weight:600;letter-spacing:-.05em;line-height:1}
+.name{background:none;padding:0;min-height:44px;font-size:18px;letter-spacing:-.02em;text-align:left;border-radius:8px}
+.chip.low{background:var(--yellow)}
+#low{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 24px}
+.btn{text-decoration:none;display:inline-block}
+.plc{display:grid;grid-template-columns:minmax(0,300px) 1fr;gap:22px;align-items:center;color:var(--ink);text-decoration:none;padding:16px}.plc:hover{outline:2px solid var(--blue)}.plc img{width:100%;aspect-ratio:3/2;object-fit:contain;border-radius:14px;background:#fff;border:1px solid var(--line)}.plc>span{display:grid;gap:4px}.plc b{font-size:23px;font-weight:600;letter-spacing:-.03em;line-height:1.15}
+dialog form{display:grid;gap:18px}
+label.f{display:grid;gap:6px;font-weight:500}
+input,select{font:500 16px var(--f);color:var(--ink);width:100%;background:var(--bg);border:0;border-radius:14px;padding:14px;min-height:50px;min-width:0}
+input::placeholder{color:#687084}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.step{display:grid;grid-template-columns:60px 1fr 60px;align-items:center;text-align:center}
+.step button{width:60px;height:60px;padding:0;font-size:28px}
+.step output{font-size:68px;font-weight:600;letter-spacing:-.06em;line-height:1;color:var(--blue)}
+input[type=range]{padding:0;background:none;accent-color:var(--blue);min-height:36px}
+.act{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.err{color:var(--red);font-weight:500}.err:empty{display:none}
+#toast{position:fixed;z-index:9;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:20px;padding:10px 12px 10px 22px;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 24px)}
+#toast span{padding:8px 0}#toast button{background:none;color:var(--yellow);padding:8px 12px;min-height:40px}
+[hidden]{display:none!important}
+@media(max-width:720px){
+#home .pics{grid-template-columns:1fr 1fr}
+.has-nav{padding-bottom:84px}.np{padding:20px;border-radius:22px;font-size:16px}.np b{font-size:23px}.np svg{width:40px;height:40px}.hb{width:100%}.hb button{flex:1}.app{padding:12px 12px 24px}
+nav{position:fixed;z-index:5;left:10px;right:10px;bottom:10px;display:grid;grid-template-columns:repeat(5,1fr);box-shadow:0 10px 34px #0c0e1440}
+nav a{padding:14px 0;text-align:center;font-size:13px}
+.mat{grid-template-columns:1fr auto}.mat .two{grid-column:1/-1}.mat .two button{width:100%}
+.t{padding:20px;border-radius:22px}.plc{grid-template-columns:128px 1fr;gap:14px;padding:12px}.plc b{font-size:18px}.plc .mute{font-size:14px;line-height:1.3}.hero{grid-template-columns:1fr;padding:0}.sum{padding:24px 20px}.b3d{min-height:290px}
+#now .row{grid-template-columns:1fr}#now .row button{width:100%}.row button{padding:12px 16px}
+dialog{margin:auto auto 10px;padding:22px}.act{flex-direction:column-reverse}.act button{width:100%}
+#toast{bottom:88px}}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="top"><a class="brand" id="brand" href="#proyectos"><svg id="logo" width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><path d="M0 0h17v17H0z" fill="#1d4dff"/><path d="M17 17a17 17 0 0 1 17-17v17z" fill="#ff4a1c"/><circle cx="8.5" cy="25.5" r="8.5" fill="#0c0e14"/><path d="M17 17h17L17 34z" fill="#f3ee5f"/></svg><span id="brT">Trazo de obra</span></a>
+<nav id="nav" aria-label="Secciones del proyecto" hidden><a href="#resumen">Inicio</a><a href="#planos">Planos</a><a href="#planeacion">Tareas</a><a href="#inventario">Inventario</a><a href="#bitacora">Historial</a></nav></div>
+<main>
+<p id="status" class="t" style="margin-bottom:14px" role="status" hidden></p>
+
+<section id="proyectos" class="stack">
+  <h1>Tus proyectos</h1>
+  <button class="np" id="prN"><span><b>Proyecto nuevo</b>Sube tu modelo de Revit o tu plano de AutoCAD y la app arma los pisos, las redes, el 3D y las cantidades.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <div class="cards pr" id="prL"></div>
+  <details class="t" id="prD" hidden><summary>Proyectos borrados</summary><div id="prX" style="margin-top:8px"></div></details>
+</section>
+
+<section id="resumen" class="stack">
+  <div class="t hero"><div class="sum"><h1 id="pname"></h1><div id="big"></div><div class="meter" id="meter"></div><p id="lead" style="font-size:18px"></p><button class="go" id="mkT" hidden>Crear plan de tareas</button></div>
+    <div class="b3d"><canvas id="tower" role="img" aria-label="Edificio 3D que crece con el avance"></canvas><a id="cov" href="#planos" hidden><img id="covI" alt=""><span>Ver en 3D</span></a></div></div>
+  <a class="t plc" id="plC" href="#planos"><img id="plCi" alt=""><span><b>Planos y modelo 3D</b><span class="mute" id="plCt"></span></span></a>
+  <div class="t" id="plC0"><h2>Empieza por el modelo</h2><p class="mute" style="margin:4px 0 14px">Sube el archivo y la app arma los pisos, las redes y el 3D.</p><button class="go" data-up1>Subir modelo o planos</button></div>
+  <div class="t" id="nowT"><div class="head"><h2>Qué toca ahora</h2></div><div id="now"></div></div>
+  <div class="t" id="low" hidden><span id="lowT"></span><a class="btn" href="#inventario">Ver inventario</a></div>
+  <div class="t" id="home"><div class="head"><h2>Fotos de la obra</h2><button id="addP">Subir fotos</button></div><input class="file" type="file" id="hoF" accept="image/*" multiple tabindex="-1" aria-label="Elegir fotos de la obra"><div id="gal"></div></div>
+  <button class="quiet" id="prE" style="justify-self:start">Cambiar nombre o borrar el proyecto</button>
+</section>
+
+<section id="planos" class="stack">
+  <div class="t"><div class="head"><h1>Planos</h1><div class="hb"><button id="plNew">Plano nuevo</button><button class="go" id="plUp">Subir archivo</button></div></div><p class="mute" id="plS"></p>
+    <input class="file" type="file" id="plF" accept=".ifc,.ifczip,.rvt,.dxf,.dwg,.pdf,image/*" multiple tabindex="-1" aria-label="Elegir archivos">
+    <div id="plZ" class="up2"><button class="go" data-up1>Subir el modelo<small>Revit, IFC, DXF, PDF o imagen</small></button><button data-new1>Dibujar desde cero<small>Empieza con un cuarto y sigue</small></button></div>
+    <div class="seg" id="plE" role="group" aria-label="Especialidad"></div><div class="cards" id="plM"></div><button id="plD" hidden>Descargar los planos en PDF</button></div>
+  <div class="t" id="plMineT" hidden><h2>Otros planos</h2><div class="cards" id="plMine"></div><button id="plMineA" class="quiet" hidden></button></div>
+  <div class="t" id="plSh" hidden><h2>Láminas</h2><p class="mute" style="margin-top:4px" id="shT"></p><div class="seg" id="shG" role="group" aria-label="Tipo de lámina"></div><div class="cards" id="shL"></div><button id="shM" class="quiet" hidden></button></div>
+  <div class="t" id="plQ" hidden><div class="head"><h2>Cantidades</h2><div class="hb" id="qzB"></div></div><div id="qz"></div></div>
+</section>
+
+<section id="planeacion" class="stack">
+  <div class="t"><div class="head"><h1>Tareas de la obra</h1><button class="go" id="add">Agregar actividad</button></div><div id="plan"></div></div>
+  <details class="t"><summary id="cksum"></summary><div id="checks" style="margin-top:12px"></div></details>
+  <div class="t"><h2>Fechas</h2><div id="gantt"></div></div>
+</section>
+
+<section id="inventario" class="stack">
+  <div class="t"><div class="head"><h1>Inventario</h1><button class="go" id="addM">Agregar material</button></div><p class="mute" id="invS"></p><div id="mats"></div></div>
+  <div class="t"><h2>Entradas y salidas</h2><div id="movs"></div></div>
+</section>
+
+<section id="bitacora" class="stack">
+  <div class="t"><h1 style="margin-bottom:14px">Avance en el tiempo</h1><div id="curve"></div></div>
+  <div class="t"><h2>Lo que se ha registrado</h2><div id="logs"></div></div>
+</section>
+</main></div>
+
+<dialog id="dUp" aria-labelledby="upN"><form id="fUp">
+  <div><p class="mute">¿Cuánto va hecho de esta actividad?</p><h2 id="upN"></h2></div>
+  <div class="step"><button type="button" id="less" aria-label="Bajar 5%">−</button><output id="upV" for="upR"></output><button type="button" id="more" aria-label="Subir 5%">+</button></div>
+  <input type="range" id="upR" min="0" max="100" step="5" aria-label="Avance">
+  <div id="upB"><div class="pics" id="upP"></div><input class="file" type="file" id="upF" accept="image/*" multiple><label class="pick" for="upF">Agregar fotos</label></div>
+  <label class="f">Nota (opcional)<input id="upT" placeholder="Ejemplo: se fundió la placa del piso 2"></label>
+  <label class="f">Tu nombre (opcional)<input id="upW" autocomplete="name"></label>
+  <p class="err" id="upE" role="alert"></p><div class="act"><button type="button" data-x>Cancelar</button><button class="go" id="upS">Guardar avance</button></div></form></dialog>
+
+<dialog id="dEd" aria-labelledby="edH"><form id="fEd">
+  <h2 id="edH"></h2>
+  <label class="f">Nombre<input id="edN" required placeholder="Ejemplo: Cimentación"></label>
+  <div class="two"><label class="f">Empieza<input type="date" id="edS" required></label><label class="f">Termina<input type="date" id="edE" required></label></div>
+  <label class="f">Costo, como % del presupuesto<input type="number" id="edW" min="0" max="100" step="any" inputmode="decimal" required><span class="mute" style="font-weight:400;font-size:14px">Las actividades más costosas cuentan más en el avance total.</span></label>
+  <p class="err" id="edX" role="alert"></p>
+  <div class="act"><button type="button" class="quiet" id="edD" style="color:var(--red)">Quitar</button><button type="button" data-x>Cancelar</button><button class="go">Guardar</button></div></form></dialog>
+
+<dialog id="dMat" aria-labelledby="mtH"><form id="fMat">
+  <h2 id="mtH"></h2>
+  <label class="f">Material<input id="mtN" required placeholder="Ejemplo: Cemento gris"></label>
+  <div class="two"><label class="f" id="mtQL">Cuánto hay hoy<input type="number" id="mtQ" min="0" step="any" inputmode="decimal"></label><label class="f">Se mide en<input id="mtU" required list="units" placeholder="bultos"></label></div>
+  <datalist id="units"><option>bultos</option><option>unidades</option><option>kg</option><option>m</option><option>m²</option><option>m³</option><option>galones</option></datalist>
+  <label class="f">Avisarme cuando queden<input type="number" id="mtL" min="0" step="any" inputmode="decimal" placeholder="Ejemplo: 20"></label>
+  <div class="act"><button type="button" class="quiet" id="mtD" style="color:var(--red)">Quitar</button><button type="button" data-x>Cancelar</button><button class="go">Guardar</button></div></form></dialog>
+
+<dialog id="dMov" aria-labelledby="mvH"><form id="fMov">
+  <div><h2 id="mvH"></h2><p class="mute" id="mvS"></p></div>
+  <label class="f"><span id="mvL"></span><input type="number" id="mvQ" min="0" step="any" inputmode="decimal" required style="font-size:28px;font-weight:600"></label>
+  <label class="f">Nota (opcional)<input id="mvT"></label>
+  <p class="err" id="mvX" role="alert"></p>
+  <div class="act"><button type="button" data-x>Cancelar</button><button class="go" id="mvB"></button></div></form></dialog>
+
+<dialog id="dNew" aria-labelledby="nwH"><form id="fNew">
+  <h2 id="nwH">Proyecto nuevo</h2>
+  <div id="nwU"><input class="file" type="file" id="nwF" accept=".ifc,.ifczip,.rvt,.dxf,.dwg,.pdf,image/*" multiple><label class="pick" for="nwF">Elegir el modelo o los planos<small>Revit, IFC, DXF, PDF o imágenes. Puedes elegir varios a la vez: arquitectura y redes.</small></label><div id="nwL"></div></div>
+  <label class="f">Nombre del proyecto<input id="nwN" required autocomplete="off" placeholder="Ejemplo: Casa Los Robles"></label>
+  <details id="nwD"><summary style="font-size:16px">Fechas de la obra</summary><p class="mute" style="margin:6px 0 12px;font-size:15px">Con esto te dejamos un plan de tareas inicial. Luego lo cambias.</p><div class="two"><label class="f">Empieza<input type="date" id="nwS" required></label><label class="f">Dura (meses)<input type="number" id="nwM" min="1" max="120" value="10" required></label></div></details>
+  <div class="act"><button type="button" data-x>Cancelar</button><button class="go" id="nwB">Crear proyecto</button></div></form></dialog>
+<dialog id="dPrj" aria-labelledby="pjH"><form id="fPrj">
+  <h2 id="pjH">Proyecto</h2><label class="f">Nombre<input id="pjN" required autocomplete="off"></label>
+  <div class="act"><button type="button" class="quiet" id="pjD" style="color:var(--red)">Borrar proyecto</button><button type="button" data-x>Cancelar</button><button class="go">Guardar</button></div></form></dialog>
+<dialog id="dPic" aria-labelledby="pcT"><img id="pcI" alt=""><h3 id="pcT"></h3><p id="pcN" class="mute"></p><div class="act"><button type="button" class="quiet" id="pcD" style="color:var(--red)">Quitar foto</button><button type="button" class="go" data-x>Cerrar</button></div></dialog>
+<dialog id="dNP" aria-labelledby="npH"><form id="fNP">
+  <h2 id="npH">Plano nuevo</h2><label class="f">Nombre<input id="npN" autocomplete="off" placeholder="Ejemplo: Apartamento 301"></label>
+  <div class="act"><button type="button" class="quiet" id="npD" style="color:var(--red)" hidden>Borrar plano</button><button type="button" data-x>Cancelar</button><button class="go" id="npB">Empezar a dibujar</button></div></form></dialog>
+<dialog id="dScale" aria-labelledby="scH"><form id="fScale">
+  <div><h2 id="scH">¿Cuánto mide de verdad?</h2><p class="mute">Escribe la medida real de la línea que marcaste, en metros.</p></div>
+  <label class="f">Medida (m)<input id="scV" inputmode="decimal" autocomplete="off" placeholder="Ejemplo: 3,20" style="font-size:24px;font-weight:600"></label><p class="err" id="scE" role="alert"></p>
+  <div class="act"><button type="button" data-x>Cancelar</button><button class="go">Ajustar</button></div></form></dialog>
+<dialog id="dOut" aria-labelledby="ouH"><div class="stack"><h2 id="ouH">Descargar</h2><div id="ouB" class="stack"></div><p class="err" id="ouE" role="alert"></p><div class="act"><button type="button" data-x>Cerrar</button></div></div></dialog>
+<dialog id="dImp" aria-labelledby="imH"><div class="stack"><h2 id="imH"></h2><div id="imB" class="stack"></div><div class="act" id="imA"><button type="button" data-x>Cerrar</button></div></div></dialog>
+<dialog id="dSheet" aria-labelledby="shH"><div class="head shh"><h3 id="shH"></h3><div class="hb"><button id="shP" aria-label="Lámina anterior">‹</button><button id="shN" aria-label="Lámina siguiente">›</button><button id="shF">Ver completa</button><button data-x>Cerrar</button></div></div><div id="shB" tabindex="0" aria-label="Lámina. Arrastra para moverla, usa la rueda o dos dedos para acercar"></div><div class="hb shf"><button class="go" id="shD">Dibujar encima</button><button id="shE">Cambiar nombre</button><button id="shX">Borrar</button></div></dialog>
+<dialog id="dEsc" aria-labelledby="esH"><div class="stack"><div><h2 id="esH">¿A qué escala está?</h2><p class="mute">Así lo que dibujes encima queda con la medida real.</p></div><div class="acts2" id="esB"></div><div class="act"><button type="button" data-x>Cancelar</button></div></div></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script src="obra.js"></script>
+<script defer src="lib/geom.js"></script><script defer src="geo.js"></script><script defer src="redes.js"></script><script defer src="modelo.js"></script><script defer src="vista3d.js"></script><script defer src="laminas.js"></script><script defer src="importar.js"></script><script defer src="salida.js"></script><script defer src="planos.js"></script>
+</body>
+</html>
