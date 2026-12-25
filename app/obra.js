@@ -62,8 +62,7 @@ function row(a,edit){
   return `<div class="row"><div><h3>${esc(a.name)}<span class="chip ${c}">${t}</span></h3><div class="meter">${meter(p,q)}</div><p class="mute">${edit?`${p}% hecho, del ${nice(a.start)} al ${nice(a.end)}`:txt}</p></div><button data-${edit?'edit':'up'}="${esc(a.id)}" aria-label="${edit?'Editar':'Actualizar'} ${esc(a.name)}" ${edit||t==='Por empezar'?'':'class="go"'}>${edit?'Editar':'Actualizar'}</button></div>`;
 }
 function render(){
-  projects();if(!PID)return;const m=meta(),pl=window.Planos?Planos.brief():null;
-  $('brT').innerHTML=here()==='proyectos'?'Trazo de obra':`<small>‹ Tus proyectos</small>${esc(m.name||'')}`;
+  projects();side();if(!PID)return;const m=meta(),pl=window.Planos?Planos.brief():null;
   const l=acts(),r=real(),q=total(l,a=>planned(a,Date.now())),d=R0(q)-R0(r);
   const none=!l.length;$('pname').textContent=m.name||'';$('big').hidden=$('meter').hidden=$('nowT').hidden=none;$('mkT').hidden=!none||!ready;
   $('cov').hidden=!m.cov;$('tower').hidden=!!m.cov;if(m.cov){const u=src(m.cov);if($('covI').getAttribute('src')!==u)$('covI').src=u;$('cov').href=pl&&pl.v3||'#planos'}
@@ -175,7 +174,14 @@ $('edD').onclick=()=>{if(!sure){sure=true;$('edD').textContent='Toca otra vez pa
 
 /* ---------- Lista de proyectos ---------- */
 const HOUSE='<svg viewBox="0 0 120 80" fill="none" stroke="#9fb0dc" stroke-width="1.6" stroke-linejoin="round"><path d="M34 62V30l26-12 26 12v32zM60 18v44M34 41l26-8 26 8M34 52l26-6 26 6M22 62h76"/></svg>';
-function projects(){const all=[...new Set([...Object.keys(obras),...Object.keys(BUILT)])].map(prj),l=all.filter(p=>!p.deleted).sort((a,b)=>(!!a.ex)-(!!b.ex)||(b.at||0)-(a.at||0)),gone=all.filter(p=>p.deleted);
+const every=()=>[...new Set([...Object.keys(obras),...Object.keys(BUILT)])].map(prj),alive=()=>every().filter(p=>!p.deleted).sort((a,b)=>(!!a.ex)-(!!b.ex)||(b.at||0)-(a.at||0));
+/* barra lateral: dentro de un proyecto, sus secciones y lo que pide atención; en la lista, tus proyectos */
+const mini=p=>p.cov?`<img src="${esc(src(p.cov))}" alt="" loading="lazy">`:`<span class="fig">${HOUSE}</span>`;
+function side(){const h=here(),p=h!=='proyectos'&&!!PID,m=meta();$('nav').hidden=$('sdP').hidden=!p;$('sdL').hidden=$('sdH').hidden=p;$('bar').dataset.s=h;$('brT').textContent=p?m.name||'':'Trazo de obra';
+  if(!p){fill('sdL',alive().slice(0,12).map(q=>`<a href="#resumen" data-ir="${esc(q.id)}">${mini(q)}<span>${esc(q.name||'Sin nombre')}</span></a>`).join(''));return}
+  fill('sdP',`${mini(m)}<span><b>${esc(m.name||'')}</b><small>Cambiar de proyecto</small></span><em>Proyectos</em>`);
+  for(const[i,n,t]of[['bdT',acts().filter(late).length,['atrasada','atrasadas']],['bdI',mats().filter(lvl).length,['por comprar','por comprar']]]){$(i).hidden=!n;fill(i,n?`${n}<span class="vh"> ${t[n===1?0:1]}</span>`:'')}}
+function projects(){const l=alive(),gone=every().filter(p=>p.deleted);
   fill('prL',l.map(p=>{const n=p.pct??(p.ex?R0(total(EX,pc)):null);return`<button class="card" data-prj="${esc(p.id)}">${p.cov?`<img src="${esc(src(p.cov))}" alt="" loading="lazy">`:`<span class="no-img">${HOUSE}</span>`}<span>${esc(p.name||'Sin nombre')}${p.ex?'<span class="chip">Ejemplo</span>':''}<small>${[p.nf?(p.nf===1?'1 piso':p.nf+' pisos'):'',n==null?'':n+'% hecho'].filter(Boolean).join(', ')||'Sin modelo todavía'}</small></span></button>`}).join(''));
   $('prD').hidden=!gone.length;fill('prX',gone.map(p=>`<div class="fl1"><span>${esc(p.name)}</span><div class="hb" style="width:auto"><button data-back="${esc(p.id)}">Recuperar</button>${BUILT[p.id]||!db?'':`<button data-kill="${esc(p.id)}" style="color:var(--red)">Borrar para siempre</button>`}</div></div>`).join(''))}
 /* borra del todo un proyecto: sus datos, sus planos y sus fotos */
@@ -188,7 +194,7 @@ let nwL=[],nwP=false;
 const can0=()=>known||(toast('Espera un momento, estamos cargando tus proyectos.'),false),size=n=>n>=1e9?(n/1e9).toFixed(1).replace('.',',')+' GB':n>1e6?(n/1e6).toFixed(n<1e7?1:0).replace('.',',')+' MB':Math.max(1,Math.round(n/1e3))+' KB';
 const drawNew=()=>{$('nwL').innerHTML=nwL.map((f,i)=>`<div class="fl1"><span>${esc(f.name)} <span class="mute">${size(f.size)}</span></span><button type="button" data-nf="${i}">Quitar</button></div>`).join('');$('nwL').querySelectorAll('[data-nf]').forEach(b=>b.onclick=()=>{nwL.splice(+b.dataset.nf,1);drawNew()})};
 function askNew(plan){nwP=plan;nwL=[];drawNew();$('nwH').textContent=plan?'Plan de tareas':'Proyecto nuevo';$('nwU').hidden=plan||!!db&&!store;$('nwN').parentNode.hidden=plan;$('nwN').required=!plan;$('nwN').value='';$('nwS').value=iso(Date.now());$('nwD').open=plan;$('nwB').textContent=plan?'Crear plan':'Crear proyecto';$('dNew').showModal()}
-$('prN').onclick=()=>{if(can0())askNew(false)};$('mkT').onclick=()=>{if(can())askNew(true)};
+$('prN').onclick=$('sdN').onclick=()=>{if(can0())askNew(false)};$('mkT').onclick=()=>{if(can())askNew(true)};
 const pretty=n=>{n=n.replace(/\.\w+$/,'').replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim();return n===n.toUpperCase()&&n.length>5?n[0]+n.slice(1).toLowerCase():n};
 $('nwF').onchange=()=>{nwL.push(...$('nwF').files);$('nwF').value='';drawNew();if(nwL.length&&!$('nwN').value)$('nwN').value=pretty(nwL[0].name)};
 const plan=(s,len)=>TYP.map(([n,a,b,w])=>put('acts',uid(),{name:n,start:iso(s+a*len),end:iso(s+b*len),weight:w,pct:0}));
@@ -200,8 +206,8 @@ let pjS=false;
 $('prE').onclick=()=>{if(!can())return;pjS=false;$('pjD').textContent='Borrar proyecto';$('pjN').value=meta().name||'';$('dPrj').showModal()};
 $('fPrj').onsubmit=e=>{e.preventDefault();$('dPrj').close();const name=$('pjN').value.trim();if(name&&name!==meta().name)setMeta({name})};
 $('pjD').onclick=()=>{if(!pjS){pjS=true;$('pjD').textContent='Toca otra vez para borrar';return}const id=PID,n=meta().name;$('dPrj').close();setMeta({deleted:true},id);location.hash='proyectos';toast(`Borraste ${n}.`,()=>setMeta({deleted:false},id))};
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-prj],[data-back],[data-kill],[data-up1],[data-new1]');if(!b)return;const q=b.dataset;
-  if(q.prj){enter(q.prj);location.hash='resumen'}else if(q.back)setMeta({deleted:false},q.back);else if('up1'in q)$('plUp').click();else if('new1'in q)$('plNew').click();
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-prj],[data-ir],[data-back],[data-kill],[data-up1],[data-new1]');if(!b)return;const q=b.dataset;
+  if(q.ir)enter(q.ir);else if(q.prj){enter(q.prj);location.hash='resumen'}else if(q.back)setMeta({deleted:false},q.back);else if('up1'in q)$('plUp').click();else if('new1'in q)$('plNew').click();
   else if(q.kill){if(!q.ok){q.ok=1;b.textContent='No se puede deshacer. Toca otra vez';return}b.disabled=true;b.textContent='Borrando…';try{await purge(q.kill);toast('Proyecto borrado para siempre.')}catch(x){toast('No se pudo borrar todo. Intenta de nuevo.');b.disabled=false;b.textContent='Borrar para siempre';q.ok=''}}});
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.up)openUp(b.dataset.up);else if(b.dataset.edit)openEd(b.dataset.edit);else if(b.dataset.mat)openMat(b.dataset.mat);else if(b.dataset.in)openMov(b.dataset.in,1);else if(b.dataset.out)openMov(b.dataset.out,-1);else if(b.dataset.pic)openPic(b.dataset.log,b.dataset.pic);else if('x'in b.dataset)b.closest('dialog').close()});
@@ -211,8 +217,8 @@ const SEC=['resumen','planos','planeacion','inventario','bitacora'],here=()=>{co
 function route(){let h=here();
   /* al recargar dentro de un proyecto, sigue en el último que se abrió */
   if(h!=='proyectos'&&!PID){let l=null;try{l=localStorage.getItem('proyecto')}catch(e){}if(/^#plano\/h\d/.test(location.hash))l='hotel';if(l&&(prj(l)||!known))enter(l);else{location.replace('#proyectos');h='proyectos'}}
-  document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==h);$('nav').hidden=h==='proyectos';document.body.classList.toggle('has-nav',h!=='proyectos');
-  document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));render();scrollTo(0,0)}
+  document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==h);
+  document.querySelectorAll('#nav a').forEach(a=>a.getAttribute('href')==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));render();scrollTo(0,0)}
 let goal=0,shown=0;
 addEventListener('hashchange',route);addEventListener('resize',()=>{if(PID)curve(acts())});route();
 (()=>{

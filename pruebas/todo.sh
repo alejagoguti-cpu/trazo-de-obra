@@ -6,6 +6,9 @@ export -f one
 cat <<L | grep -E "${1:-.}" | xargs -P 3 -I{} bash -c 'one {}'
 al.js
 vt.js
+ba.js pc
+ba.js med
+ba.js cel
 nv3.js
 nv3.js cel
 rr.js $S/rvt/aa_r.ifc Casa 2026 $S/rvt/samples/aa2026.ifc

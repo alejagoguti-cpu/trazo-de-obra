@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Trazo de obra</title>
-<meta name="claude:search" content="App maestra de arquitectura y obra, con varios proyectos. En cada uno se sube el modelo de Revit, IFC, DXF, PDF o imágenes y la app arma los pisos, las especialidades (eléctrica, agua fría, agua caliente, sanitaria, incendio, aire), el 3D, las láminas y las cantidades. Los planos se dibujan en planta y se ven en 3D al instante. También lleva las tareas con sus fechas, el inventario de materiales, el historial y las fotos.">
+<meta name="claude:search" content="App maestra de arquitectura y obra, con varios proyectos. En cada uno se sube el modelo de Revit, IFC, DXF, PDF o imágenes y la app arma los pisos, las especialidades (eléctrica, agua fría, agua caliente, sanitaria, incendio, aire), el 3D, las láminas y las cantidades. Los planos se dibujan en planta y se ven en 3D al instante. También lleva las tareas con sus fechas, el inventario de materiales, el historial y las fotos. Se maneja desde una barra lateral blanca, que en el celular se abre con el botón Menú.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="barra.js"></script>
+<link rel="stylesheet" href="barra.css">
 <link rel="stylesheet" href="planos.css">
 <style>
 /* Una columna de decisiones: cómo va, qué toca hoy, actualizar. Azul = acción; verde y rojo = estado */
@@ -15,12 +17,7 @@
 --f:"Host Grotesk","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--f);-webkit-font-smoothing:antialiased}
-.app{max-width:1080px;margin:auto;padding:16px 16px 48px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;letter-spacing:-.03em}
-nav{display:flex;gap:4px;background:var(--card);border-radius:99px;padding:5px}
-nav a{color:var(--ink);text-decoration:none;padding:9px 18px;border-radius:99px;font-weight:500}
-nav a:hover{background:var(--bg)}nav a[aria-current]{background:var(--ink);color:#fff}
+.app{margin-left:var(--sw);padding:24px 24px 56px}.app>*{max-width:1080px;margin-inline:auto}
 h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.03em;text-wrap:balance}
 h1{font-size:32px;line-height:1.1}h2{font-size:23px}h3{font-size:18px;letter-spacing:-.02em}
 .mute{color:var(--mute)}p{margin:0}
@@ -31,8 +28,7 @@ button:hover{filter:brightness(.95)}
 .go{background:var(--blue);color:#fff}
 .quiet{background:none;color:var(--blue);padding:13px 8px}
 :focus-visible{outline:3px solid var(--yellow);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
-.brand{color:var(--ink);text-decoration:none;min-height:44px;min-width:0}.brand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.15}.brand small{display:block;font-size:13px;font-weight:500;letter-spacing:0;color:var(--mute)}.brand svg{flex:none}
-.np{display:flex;align-items:center;justify-content:space-between;gap:20px;text-align:left;background:var(--blue);color:#fff;border-radius:24px;padding:28px;font-weight:400;font-size:17px;line-height:1.4}.np b{display:block;font-size:28px;font-weight:600;letter-spacing:-.03em;line-height:1.15;margin-bottom:6px}.np svg{width:52px;height:52px;flex:none;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round}
+.np{display:flex;align-items:center;justify-content:space-between;gap:20px;text-align:left;background:var(--blue);color:#fff;border-radius:24px;padding:28px;font-weight:400;font-size:17px;line-height:1.4}.np b{display:block;font-size:28px;font-weight:600;letter-spacing:-.03em;line-height:1.15;margin-bottom:6px}.np svg{width:52px;height:52px;flex:none;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round}.pr .np{flex-direction:column-reverse;align-items:flex-start;padding:24px}#prL{display:contents}
 .hb{display:flex;gap:8px;flex-wrap:wrap}
 .b3d a{position:absolute;inset:0;background:linear-gradient(#eef2fa,#fbfbfd);color:var(--ink);text-decoration:none}.b3d a img{width:100%;height:100%;object-fit:cover;display:block}.b3d a span{position:absolute;right:16px;bottom:16px;background:var(--card);border-radius:99px;padding:12px 20px;font-weight:600;box-shadow:0 4px 18px #0c0e1426}
 .pick small{display:block;font-weight:400;font-size:14px;color:var(--mute);margin-top:4px;line-height:1.35}
@@ -91,32 +87,43 @@ input::placeholder{color:#687084}
 input[type=range]{padding:0;background:none;accent-color:var(--blue);min-height:36px}
 .act{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .err{color:var(--red);font-weight:500}.err:empty{display:none}
-#toast{position:fixed;z-index:9;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:20px;padding:10px 12px 10px 22px;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 24px)}
+#toast{position:fixed;z-index:9;left:calc(50% + var(--sw)/2);bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:20px;padding:10px 12px 10px 22px;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - var(--sw) - 24px)}
 #toast span{padding:8px 0}#toast button{background:none;color:var(--yellow);padding:8px 12px;min-height:40px}
 [hidden]{display:none!important}
-@media(max-width:720px){
-#home .pics{grid-template-columns:1fr 1fr}
-.has-nav{padding-bottom:84px}.np{padding:20px;border-radius:22px;font-size:16px}.np b{font-size:23px}.np svg{width:40px;height:40px}.hb{width:100%}.hb button{flex:1}.app{padding:12px 12px 24px}
-nav{position:fixed;z-index:5;left:10px;right:10px;bottom:10px;display:grid;grid-template-columns:repeat(5,1fr);box-shadow:0 10px 34px #0c0e1440}
-nav a{padding:14px 0;text-align:center;font-size:13px}
+@media(max-width:810px){
+#home .pics{grid-template-columns:1fr 1fr}.app{padding:16px 16px 40px}
 .mat{grid-template-columns:1fr auto}.mat .two{grid-column:1/-1}.mat .two button{width:100%}
 .t{padding:20px;border-radius:22px}.plc{grid-template-columns:128px 1fr;gap:14px;padding:12px}.plc b{font-size:18px}.plc .mute{font-size:14px;line-height:1.3}.hero{grid-template-columns:1fr;padding:0}.sum{padding:24px 20px}.b3d{min-height:290px}
-#now .row{grid-template-columns:1fr}#now .row button{width:100%}.row button{padding:12px 16px}
+#now .row{grid-template-columns:1fr}#now .row button{width:100%}.row button{padding:12px 16px}}
+@media(max-width:639px){
+.app{padding:0 12px 32px}.pr .np{flex-direction:row;align-items:center;padding:20px;border-radius:22px;font-size:16px}.np b{font-size:23px}.np svg{width:40px;height:40px}.hb{width:100%}.hb button{flex:1}
 dialog{margin:auto auto 10px;padding:22px}.act{flex-direction:column-reverse}.act button{width:100%}
-#toast{bottom:88px}}
+.edit #toast{bottom:96px}}
 </style>
 </head>
 <body>
+<aside class="side" id="side" aria-label="Menú">
+<a class="brand" id="brand" href="#proyectos"><svg id="logo" viewBox="0 0 34 34" aria-hidden="true"><path d="M0 0h17v17H0z" fill="#1d4dff"/><path d="M17 17a17 17 0 0 1 17-17v17z" fill="#ff4a1c"/><circle cx="8.5" cy="25.5" r="8.5" fill="#0c0e14"/><path d="M17 17h17L17 34z" fill="#f3ee5f"/></svg><b>Trazo de obra</b></a>
+<button class="tg" title="Cambiar el ancho del menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p" d="M4 5h16v14H4zM9.500 5v14"/><path class="x" d="M6 6l12 12M18 6L6 18"/></svg><span class="a">Angostar el menú</span><span class="b">Ampliar</span><span class="c">Cerrar el menú</span></button>
+<a class="prb" id="sdP" href="#proyectos" hidden></a>
+<nav id="nav" aria-label="Secciones del proyecto" hidden>
+<a href="#resumen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/></svg><span>Inicio</span></a>
+<a href="#planos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 13h5M13 13h7M13 4v5M13 13v7"/></svg><span>Planos</span></a>
+<a href="#planeacion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500l1.600 1.600L8.500 5M4 13l1.600 1.600 2.900-3.100M4 19.500l1.600 1.600L8.500 18M12.500 6.500H20M12.500 13H20M12.500 19.500H20"/></svg><span>Tareas</span><i id="bdT" hidden></i></a>
+<a href="#inventario"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4v8.500l-8 4-8-4zM4 8l8 4 8-4M12 12v8.500"/></svg><span>Inventario</span><i id="bdI" class="low" hidden></i></a>
+<a href="#bitacora"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6v4.500h4.500M4.300 10.300A8 8 0 1 1 4 13.500M12 8v4.500l3 1.800"/></svg><span>Historial</span></a>
+</nav>
+<h3 id="sdH">Tus proyectos</h3><nav id="sdL" aria-label="Tus proyectos"></nav>
+<button class="nw" id="sdN"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Proyecto nuevo</span><em>Nuevo</em></button>
+</aside><div class="veil"></div>
 <div class="app">
-<div class="top"><a class="brand" id="brand" href="#proyectos"><svg id="logo" width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><path d="M0 0h17v17H0z" fill="#1d4dff"/><path d="M17 17a17 17 0 0 1 17-17v17z" fill="#ff4a1c"/><circle cx="8.5" cy="25.5" r="8.5" fill="#0c0e14"/><path d="M17 17h17L17 34z" fill="#f3ee5f"/></svg><span id="brT">Trazo de obra</span></a>
-<nav id="nav" aria-label="Secciones del proyecto" hidden><a href="#resumen">Inicio</a><a href="#planos">Planos</a><a href="#planeacion">Tareas</a><a href="#inventario">Inventario</a><a href="#bitacora">Historial</a></nav></div>
+<header class="bar" id="bar"><button id="mn" data-menu="side" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menú</button><b id="brT">Trazo de obra</b><svg class="lg" viewBox="0 0 34 34" aria-hidden="true"><path d="M0 0h17v17H0z" fill="#1d4dff"/><path d="M17 17a17 17 0 0 1 17-17v17z" fill="#ff4a1c"/><circle cx="8.5" cy="25.5" r="8.5" fill="#0c0e14"/><path d="M17 17h17L17 34z" fill="#f3ee5f"/></svg></header>
 <main>
 <p id="status" class="t" style="margin-bottom:14px" role="status" hidden></p>
 
 <section id="proyectos" class="stack">
   <h1>Tus proyectos</h1>
-  <button class="np" id="prN"><span><b>Proyecto nuevo</b>Sube tu modelo de Revit o tu plano de AutoCAD y la app arma los pisos, las redes, el 3D y las cantidades.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-  <div class="cards pr" id="prL"></div>
+  <div class="cards pr"><button class="np" id="prN"><span><b>Proyecto nuevo</b>Sube tu modelo de Revit o tu plano de AutoCAD y la app arma los pisos, las redes, el 3D y las cantidades.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><div id="prL"></div></div>
   <details class="t" id="prD" hidden><summary>Proyectos borrados</summary><div id="prX" style="margin-top:8px"></div></details>
 </section>
 

@@ -1,0 +1,9 @@
+const {chromium,devices}=require('playwright'),serve=require('./serve.js');
+(async()=>{const s=await serve(),b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),c=await b.newContext({...devices['iPhone 13']}),p=await c.newPage();p.setDefaultTimeout(6000);p.on('pageerror',e=>console.log('ERR',e.message,(e.stack||'').split('\n').slice(1,4).join('|')));p.on('console',m=>/404/.test(m.text())||console.log('>',m.text()));
+const cdp=await c.newCDPSession(p),T=(t,l)=>cdp.send('Input.dispatchTouchEvent',{type:t,touchPoints:l.map(([x,y],i)=>({x,y,id:i}))});
+const drag=async(a,b,n=6)=>{await T('touchStart',[a]);for(let i=1;i<=n;i++)await T('touchMove',[[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]]);await T('touchEnd',[])};
+await p.addInitScript(()=>{try{localStorage.setItem('proyecto','hotel')}catch(e){}});await p.goto(`http://127.0.0.1:${s.port}/#planos`);await p.waitForFunction(()=>window.Planos);await p.tap('#plNew');await p.tap('#npB');await p.waitForFunction(()=>Planos.E&&Planos.E.by&&Planos.V3&&Planos.V3.ok);await p.waitForTimeout(400);
+await p.evaluate(()=>{for(const t of['pointerdown','pointerup','pointercancel','click'])document.addEventListener(t,e=>console.log(t,e.pointerType,e.target.id||e.target.dataset.t||e.target.tagName,Planos.E.tool),true)});
+await drag([60,330],[300,560]);await p.waitForTimeout(300);await p.tap('[data-t=puerta]');console.log('herramienta',await p.evaluate(()=>Planos.E.tool));
+const w=await p.evaluate(()=>{const w=Planos.E.M.walls()[2],v=Planos.E.v,b=document.getElementById('ov').getBoundingClientRect();return[((w.a[0]+w.b[0])/2-v.x)*v.k+b.left,((w.a[1]+w.b[1])/2-v.y)*v.k+b.top]});console.log(w);await p.touchscreen.tap(...w);await p.waitForTimeout(400);console.log(await p.evaluate(()=>JSON.stringify([Planos.E.tool,Planos.E.sel,Planos.E.M.els])));
+await b.close();s.close()})();

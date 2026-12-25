@@ -4,6 +4,10 @@ Plantilla maestra para proyectos de arquitectura y obra. Cada semana se crea un 
 
 ## Qué hace
 
+- **Barra lateral para todo.** Dentro de un proyecto tiene sus secciones (Inicio, Planos, Tareas, Inventario, Historial) y avisa qué está atrasado o por comprar. Al abrir un plano, la barra pasa a tener el piso, las especialidades y las herramientas de dibujo.
+  - **Computador:** queda fija. Se puede angostar y la app lo recuerda.
+  - **Tableta o ventana mediana:** queda angosta, con el nombre debajo de cada icono.
+  - **Celular:** se abre con el botón Menú. Al dibujar, las herramientas quedan abajo, cerca del pulgar.
 - **Proyectos:** cada uno guarda aparte sus planos, tareas, materiales y fotos. Se borran y se recuperan.
 - **Sube el archivo y listo.** La app reconoce lo que le llega y arma el proyecto sola:
   - **Revit (IFC):** pisos, cuartos, redes por especialidad, 3D y portada. Si arquitectura y redes vienen en archivos separados, los une piso por piso, aunque uno salga en coordenadas compartidas y el otro en el origen interno.
@@ -19,9 +23,9 @@ Plantilla maestra para proyectos de arquitectura y obra. Cada semana se crea un 
 
 ## Carpetas
 
-- `app/`: la página completa. Corre en claude.ai, con su base de datos y sus fotos guardadas ahí.
+- `app/`: la página completa. Corre en claude.ai, con su base de datos y sus fotos guardadas ahí. `barra.js` y `barra.css` son la barra lateral; `obra.js`, los proyectos, tareas e inventario; `planos.js`, el editor.
 - `preparacion/`: cómo se convirtió el modelo del hotel que viene de muestra. La app no lo necesita para funcionar.
-- `pruebas/`: recorridos automáticos en computador y celular.
+- `pruebas/`: recorridos automáticos en computador y celular. `todo.sh` los corre todos.
 - `LICENCIAS.md`: librerías libres que usa.
 
 ## Verla en tu computador

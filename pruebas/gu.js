@@ -7,7 +7,7 @@ await p.click('#prN');await p.setInputFiles('#nwF',['../ifc/samples/rac2.ifc','.
 const pid=keys('^obras/[^/]+$')[0].split('/')[1],P=()=>DB.get('obras/'+pid);ok('proyecto guardado',P().name==='Casa Duplex'&&P().nf===4&&Object.keys(P().files).length===2&&!!P().cov,JSON.stringify(P()).slice(0,420));ok('pisos guardados',keys('/planos/').length===4,keys('/planos/').length);ok('tareas de plantilla',keys('/acts/').length>5,keys('/acts/').length);
 const sz=keys('/planos/').map(k=>JSON.stringify(DB.get(k)).length);ok('fichas de piso livianas',Math.max(...sz)<40000,sz);console.log('archivos',AS.size,'KB',[...AS.values()].map(a=>Math.round(a.b.length/1e3)).join());
 /* recargar: entra directo al último proyecto */
-await p.goto(url+'#planos');await p.reload();await p.waitForFunction(()=>document.querySelectorAll('#plM .card').length===4);ok('al recargar sigue ahí',(await p.locator('#brand').innerText()).includes('Casa Duplex'));
+await p.goto(url+'#planos');await p.reload();await p.waitForFunction(()=>document.querySelectorAll('#plM .card').length===4);ok('al recargar sigue ahí',(await p.locator('#sdP').innerText()).includes('Casa Duplex'));
 /* editar un muro y revisar que quede */
 await p.locator('#plM .card').nth(1).click();await p.waitForFunction(()=>Planos.E&&Planos.E.by&&Planos.V3&&Planos.V3.B,null,{timeout:20000});
 const w=await p.evaluate(()=>{const M=Planos.E.M,w=M.base.els.find(e=>e.c==='muro'&&e.w);Planos.edit({[w.i]:{x:1}});return w.i});await p.waitForTimeout(2600);const doc=()=>DB.get(keys('/planos/').find(k=>DB.get(k).name==='Level 1'));ok('muro borrado queda guardado',doc().els[w]==='{"x":1}',JSON.stringify(doc().els));
