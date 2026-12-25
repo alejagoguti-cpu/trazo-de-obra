@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="guardar.js"></script>
 <script src="barra.js"></script>
 <link rel="stylesheet" href="barra.css">
 <link rel="stylesheet" href="planos.css">
@@ -125,6 +126,7 @@ dialog{margin:auto auto 10px;padding:22px}.act{flex-direction:column-reverse}.ac
   <h1>Tus proyectos</h1>
   <div class="cards pr"><button class="np" id="prN"><span><b>Proyecto nuevo</b>Sube tu modelo de Revit o tu plano de AutoCAD y la app arma los pisos, las redes, el 3D y las cantidades.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><div id="prL"></div></div>
   <details class="t" id="prD" hidden><summary>Proyectos borrados</summary><div id="prX" style="margin-top:8px"></div></details>
+<p class="mute" id="gdN" hidden>Tus proyectos se guardan solo en este navegador. Para verlos en otro equipo, usa la app en Claude.</p>
 </section>
 
 <section id="resumen" class="stack">
@@ -220,6 +222,7 @@ dialog{margin:auto auto 10px;padding:22px}.act{flex-direction:column-reverse}.ac
 <dialog id="dEsc" aria-labelledby="esH"><div class="stack"><div><h2 id="esH">¿A qué escala está?</h2><p class="mute">Así lo que dibujes encima queda con la medida real.</p></div><div class="acts2" id="esB"></div><div class="act"><button type="button" data-x>Cancelar</button></div></div></dialog>
 <div id="toast" role="status" hidden></div>
 
+<script>document.getElementById("gdN").hidden=!window.Guardar</script>
 <script src="obra.js"></script>
 <script defer src="lib/geom.js"></script><script defer src="geo.js"></script><script defer src="redes.js"></script><script defer src="modelo.js"></script><script defer src="vista3d.js"></script><script defer src="laminas.js"></script><script defer src="importar.js"></script><script defer src="salida.js"></script><script defer src="planos.js"></script>
 </body>

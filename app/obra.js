@@ -122,7 +122,8 @@ $('fMov').onsubmit=async e=>{e.preventDefault();const q=+$('mvQ').value,m=mats()
   if(await put('movs',id,x)||!db)toast(`${m.name}: quedan ${num(m.left+dir*q)} ${m.unit}.`+(db?'':' Aquí no se guarda.'),()=>put('movs',id,{...x,deleted:true}))};
 
 /* Fotos: se reducen en el dispositivo, se suben, y el registro guarda su id */
-const local={},src=p=>/^data\//.test(p)?p:local[p]||'/_blob/'+encodeURIComponent(p);
+const blob=id=>window.Guardar&&Guardar.url(id)||'/_blob/'+encodeURIComponent(id);
+const local={},src=p=>/^data\//.test(p)?p:local[p]||blob(p);
 const thumb=(x,p,cap)=>`<button type="button" data-log="${esc(x.id)}" data-pic="${esc(p)}" aria-label="Ver foto de ${esc(x.activity||'la obra')}, ${nice(x.date)}"><img src="${esc(src(p))}" alt="" loading="lazy">${cap?`<span>${esc(x.activity||'Obra')}<br>${nice(x.date)}</span>`:''}</button>`;
 function gallery(){const all=logs().flatMap(x=>(x.photos||[]).map(p=>[x,p]));
   const h=all.length?`<div class="pics">${all.slice(0,8).map(([x,p])=>thumb(x,p,1)).join('')}</div>${all.length>8?'<p style="margin-top:14px"><a href="#bitacora">Ver todas en Historial</a></p>':''}`:'<p class="mute" style="margin-top:8px">Todavía no hay fotos. Sube la primera desde tu celular o computador.</p>';

@@ -25,7 +25,7 @@ async function json(u){const r=await fetch(u);if(!r.ok)throw Error('No se pudo a
 const refs=d=>[d.base,...(d.mep||[])].filter(Boolean),sheetKey=d=>refs(d).join()+'|'+(d.wh||'');
 /* un piso puede juntar varios archivos: arquitectura y redes */
 function getAll(d){if(d.wh)return getAll({...d,wh:0}).then(B=>P.tall(B,d.wh));const l=refs(d),k=l.join('+');if(l.length<2)return getBase(l[0]);let p=bases.get(k);if(!p){p=Promise.all(l.map(getBase)).then(P.union);bases.set(k,p);p.catch(()=>bases.delete(k))}return p}
-function getBase(ref){if(!ref)return Promise.resolve(null);let p=bases.get(ref);if(!p){p=json(ref.startsWith('a:')?mem[ref]||'/_blob/'+encodeURIComponent(ref.slice(2)):'data/'+ref+'.json').then(P.Base);bases.set(ref,p);p.catch(()=>bases.delete(ref))}return p}
+function getBase(ref){if(!ref)return Promise.resolve(null);let p=bases.get(ref);if(!p){p=json(ref.startsWith('a:')?mem[ref]||blob(ref.slice(2)):'data/'+ref+'.json').then(P.Base);bases.set(ref,p);p.catch(()=>bases.delete(ref))}return p}
 const getLib=()=>libP||(libP=json('data/lib.json').then(j=>P.Base(j)).catch(e=>{libP=null;throw e}));
 const docs=()=>saved.planos||(saved.planos={});
 const live=id=>docs()[id]&&!docs()[id].deleted?docs()[id]:null;
@@ -49,7 +49,7 @@ function pth(s){let p=PC.get(s);if(!p){const f=new P2D,l=new P2D;for(const r of 
 function clean(s){if(s.sw&&!s.cl){s.cl=1;const w=Math.max(s.bb[2]-s.bb[0],s.bb[3]-s.bb[1]);s.fill=s.fill.filter(r=>{let a=1/0,b=1/0,c=-1/0,d=-1/0;for(let i=0;i<r.length;i+=2){a=Math.min(a,r[i]);c=Math.max(c,r[i]);b=Math.min(b,r[i+1]);d=Math.max(d,r[i+1])}return H(c-a,d-b)<w*.5})}return s}
 function shapes(M){const by={};for(const id of M.ids()){const s=M.shape(id);if(!s)continue;clean(s);(by[s.c]=by[s.c]||[]).push(s)}for(const c of['mueble','bano','elec','otro','acabado'])if(by[c])by[c].sort((a,b)=>(a.top||0)-(b.top||0));return by}
 const imgs=new Map();
-function img(u){let i=imgs.get(u);if(!i){i=new Image();i.onload=()=>{if(E)redraw()};i.src=/^(data\/|blob:)/.test(u)?u:mem[u]||'/_blob/'+encodeURIComponent(u);imgs.set(u,i)}return i}
+function img(u){let i=imgs.get(u);if(!i){i=new Image();i.onload=()=>{if(E)redraw()};i.src=/^(data\/|blob:)/.test(u)?u:mem[u]||blob(u);imgs.set(u,i)}return i}
 /* v: {x,y,k,w,h}. Dibuja todo en milímetros con la escala k (px por mm) */
 function paint(c,v,o){
   const{M,by,rooms,lay={},skip}=o,x1=v.x+v.w/v.k,y1=v.y+v.h/v.k,k=v.k,z=o.z||1;

@@ -1,5 +1,7 @@
 # Trazo de obra
 
+**Abrir la app:** https://alejagoguti-cpu.github.io/trazo-de-obra/
+
 Plantilla maestra para proyectos de arquitectura y obra. Cada semana se crea un proyecto, se sube su modelo y la app arma sola los planos, las especialidades y el 3D.
 
 ## Qué hace
@@ -23,7 +25,7 @@ Plantilla maestra para proyectos de arquitectura y obra. Cada semana se crea un 
 
 ## Carpetas
 
-- `app/`: la página completa. Corre en claude.ai, con su base de datos y sus fotos guardadas ahí. `barra.js` y `barra.css` son la barra lateral; `obra.js`, los proyectos, tareas e inventario; `planos.js`, el editor.
+- `app/`: la página completa. En claude.ai guarda en la cuenta; en GitHub Pages guarda solo en el navegador (`guardar.js`). `barra.js` y `barra.css` son la barra lateral; `obra.js`, los proyectos, tareas e inventario; `planos.js`, el editor.
 - `preparacion/`: cómo se convirtió el modelo del hotel que viene de muestra. La app no lo necesita para funcionar.
 - `pruebas/`: recorridos automáticos en computador y celular. `todo.sh` los corre todos.
 - `LICENCIAS.md`: librerías libres que usa.
