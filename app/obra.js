@@ -20,15 +20,15 @@ const BUILT={hotel:{name:'Hotel La Fotona',cov:'data/hotel.webp',nf:7},ejemplo:{
 const BOX={},box=id=>BOX[id]||(BOX[id]=empty());
 let obras={},known=false,PID=null,saved=empty(),db=null,store=null,ready=false,subs=[];
 const prj=id=>{const a=BUILT[id],b=obras[id];return a||b?{...a,...b,id}:null},meta=()=>prj(PID)||{},own=()=>PID!=='ejemplo';
-function enter(id){if(PID===id)return;subs.forEach(u=>u());subs=[];PID=id;saved=box(id);ready=known&&!db||!!saved.ok;shown=0;try{localStorage.setItem('proyecto',id)}catch(e){}if(db)listen(id);render()}
+function enter(id){if(PID===id)return;subs.forEach(u=>u());subs=[];PID=id;saved=box(id);ready=known&&!db||!!saved.ok;shown=0;invCat='todas';try{localStorage.setItem('proyecto',id)}catch(e){}if(db)listen(id);render()}
 function acts(){const m={};if(!own())EX.forEach(a=>m[a.id]=a);for(const k in saved.acts)m[k]={...m[k],...saved.acts[k],id:k};return Object.values(m).filter(a=>!a.deleted).sort((a,b)=>String(a.start).localeCompare(b.start))}
 function logs(){return[...(own()?[]:EXLOG),...Object.entries(saved.logs).map(([id,l])=>({...l,id})).filter(l=>!l.deleted)].sort((a,b)=>String(b.date).localeCompare(a.date)||(b.at||0)-(a.at||0))}
-const EXINV=[['m1','Cemento gris','bultos',140,50],['m2','Varilla de acero 1/2"','unidades',60,80],['m3','Arena de río','m³',12,5],['m4','Ladrillo estructural','unidades',3200,1000],['m5','Tubería PVC 4"','unidades',0,10]].map(([id,name,unit,base,min])=>({id,name,unit,base,min}));
-const EXMOV=[{item:'m1',qty:-60,date:'2026-12-22',note:'Placa del piso 2'},{item:'m2',qty:-40,date:'2026-12-21',note:'Columnas del piso 2'},{item:'m1',qty:40,date:'2026-12-18',note:'Llegó pedido'}];
+const EXINV=[['m1','Cemento gris','bultos',140,50,'obra'],['m2','Varilla de acero 1/2"','unidades',60,80,'obra'],['m3','Arena de río','m³',12,5,'obra'],['m4','Ladrillo estructural','unidades',3200,1000,'obra'],['m5','Tubería PVC 4"','unidades',0,10,'hidrosanitario'],['m6','Cable THHN #12','m',220,100,'electrico'],['m7','Tubería conduit EMT 3/4"','unidades',12,15,'electrico'],['m8','Pintura vinilo blanco','galones',14,5,'acabados']].map(([id,name,unit,base,min,cat])=>({id,name,unit,base,min,cat}));
+const EXMOV=[{item:'m1',qty:-60,date:'2026-12-22',note:'Placa del piso 2'},{item:'m2',qty:-40,date:'2026-12-21',note:'Columnas del piso 2'},{item:'m6',qty:-40,date:'2026-12-20',note:'Acometida piso 2'},{item:'m7',qty:-4,date:'2026-12-19',note:'Circuitos de iluminación piso 1'},{item:'m1',qty:40,date:'2026-12-18',note:'Llegó pedido'}];
 function movs(){return[...(own()?[]:EXMOV),...Object.values(saved.movs).filter(m=>!m.deleted)].sort((a,b)=>String(b.date).localeCompare(a.date)||(b.at||0)-(a.at||0))}
 /* Lo que queda = cantidad inicial + entradas - salidas */
 function mats(){const m={};if(!own())EXINV.forEach(a=>m[a.id]=a);for(const k in saved.inv)m[k]={...m[k],...saved.inv[k],id:k};const mv=movs();
-  return Object.values(m).filter(a=>!a.deleted).map(a=>({...a,left:Math.round((mv.reduce((s,x)=>x.item===a.id?s+(+x.qty||0):s,+a.base||0))*1000)/1000})).sort((a,b)=>lvl(b)-lvl(a)||String(a.name).localeCompare(b.name))}
+  return Object.values(m).filter(a=>!a.deleted).map(a=>({...a,cat:catKey(a.cat),left:Math.round((mv.reduce((s,x)=>x.item===a.id?s+(+x.qty||0):s,+a.base||0))*1000)/1000})).sort((a,b)=>lvl(b)-lvl(a)||String(a.name).localeCompare(b.name))}
 const lvl=a=>a.left<=0?2:a.left<=(+a.min||0)?1:0,num=v=>(+v).toLocaleString('es',{maximumFractionDigits:3});
 const pc=a=>Math.max(0,Math.min(100,+a.pct||0));
 const planned=(a,t)=>{const s=D(a.start),e=D(a.end)+DAY;return e>s?Math.max(0,Math.min(100,(t-s)/(e-s)*100)):0};
@@ -97,20 +97,70 @@ function curve(l){
 }
 
 /* Inventario */
+const CATS=[
+  {id:'obra',name:'Obra negra',col:'#596173'},
+  {id:'electrico',name:'Eléctrico',col:'#f08a00'},
+  {id:'hidrosanitario',name:'Hidrosanitario',col:'#1f6fff'},
+  {id:'acabados',name:'Acabados',col:'#8e44ec'},
+  {id:'aire',name:'Aire y gas',col:'#0d9aa5'},
+  {id:'herramientas',name:'Herramientas',col:'#8a5a2b'},
+  {id:'seguridad',name:'Seguridad',col:'#c3123c'},
+  {id:'otros',name:'Otros',col:'#6c7384'}
+];
+const CAT_BY=Object.fromEntries(CATS.map(c=>[c.id,c]));
+const norm=s=>String(s||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const CAT_NORM=Object.fromEntries(CATS.flatMap(c=>[[norm(c.id),c.id],[norm(c.name),c.id]]));
+const EXTRA_COLS=['#2e7d32','#d84315','#00838f','#5e35b1','#ad1457','#455a64'];
+const catKey=v=>{const s=String(v||'').trim();return s?CAT_NORM[norm(s)]||s:'otros'};
+function catInfo(v){const k=catKey(v);if(CAT_BY[k])return CAT_BY[k];let h=0;for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))>>>0;return{id:k,name:k,col:EXTRA_COLS[h%EXTRA_COLS.length]}}
+function resolveCat(v,l){const k=catKey(v);if(CAT_BY[k])return k;const n=norm(k);return(l||mats()).map(a=>catKey(a.cat)).find(c=>!CAT_BY[c]&&norm(c)===n)||k}
+function sortCats(keys){
+  const base=CATS.filter(c=>c.id!=='otros').map(c=>c.id),set=new Set(keys),out=[];
+  base.forEach(k=>{if(set.has(k))out.push(k)});
+  [...set].filter(k=>!CAT_BY[k]).sort((a,b)=>a.localeCompare(b,'es')).forEach(k=>out.push(k));
+  if(set.has('otros'))out.push('otros');
+  return out;
+}
+let invCat='todas';
+const matRow=a=>{const v=lvl(a);return `<div class="mat"><div><button class="name" data-mat="${esc(a.id)}" aria-label="Editar ${esc(a.name)}">${esc(a.name)}</button>${v?`<span class="chip ${v===2?'bad':'low'}">${v===2?'Agotado':'Por acabarse'}</span>`:''}</div><div class="q"><b>${num(a.left)}</b> ${esc(a.unit)}</div><div class="two"><button data-in="${esc(a.id)}" aria-label="Entró ${esc(a.name)}">Entró</button><button data-out="${esc(a.id)}" aria-label="Salió ${esc(a.name)}" ${a.left>0?'':'disabled style="opacity:.45"'}>Salió</button></div></div>`};
 function inventory(){
-  const l=mats(),bad=l.filter(lvl),nm=Object.fromEntries(l.map(a=>[a.id,a]));
+  const l=mats(),bad=l.filter(lvl),by={};
+  l.forEach(a=>{(by[a.cat]=by[a.cat]||[]).push(a)});
+  const keys=sortCats(Object.keys(by));
+  if(invCat!=='todas'&&!by[invCat])invCat='todas';
   $('low').hidden=!bad.length;$('lowT').innerHTML=bad.length?`<b>${bad.length===1?'Falta comprar 1 material':`Falta comprar ${bad.length} materiales`}:</b> ${esc(bad.slice(0,3).map(a=>a.name).join(', '))}${bad.length>3?' y otros':''}`:'';
-  $('invS').textContent=!l.length?'':bad.length?`${l.length} materiales. ${bad.length===1?'1 necesita':bad.length+' necesitan'} compra.`:`${l.length===1?'1 material':l.length+' materiales'}. Hay suficiente de todo.`;
-  $('mats').innerHTML=l.map(a=>{const v=lvl(a);return `<div class="mat"><div><button class="name" data-mat="${esc(a.id)}" aria-label="Editar ${esc(a.name)}">${esc(a.name)}</button>${v?`<span class="chip ${v===2?'bad':'low'}">${v===2?'Agotado':'Por acabarse'}</span>`:''}</div><div class="q"><b>${num(a.left)}</b> ${esc(a.unit)}</div><div class="two"><button data-in="${esc(a.id)}" aria-label="Entró ${esc(a.name)}">Entró</button><button data-out="${esc(a.id)}" aria-label="Salió ${esc(a.name)}" ${a.left>0?'':'disabled style="opacity:.45"'}>Salió</button></div></div>`}).join('')||'<p class="mute" style="padding:12px 0">Todavía no hay materiales. Toca “Agregar material” para empezar.</p>';
-  $('movs').innerHTML=movs().filter(x=>nm[x.item]).slice(0,60).map(x=>`<div class="log"><p class="mute">${esc(nice(x.date))}</p><h3>${x.qty>0?'Entraron':'Salieron'} ${num(Math.abs(x.qty))} ${esc(nm[x.item].unit)} de ${esc(nm[x.item].name)}</h3>${x.note?`<p>${esc(x.note)}</p>`:''}</div>`).join('')||'<p class="mute" style="padding:12px 0">Aquí aparecerá lo que entre y salga.</p>';
+  const view=invCat==='todas'?l:(by[invCat]||[]),vBad=view.filter(lvl),cnt=view.length;
+  $('invS').textContent=invCat==='todas'
+    ?(!l.length?'':bad.length?`${l.length} ${l.length===1?'material':'materiales'} en ${keys.length} ${keys.length===1?'categoría':'categorías'}. ${bad.length===1?'1 necesita':bad.length+' necesitan'} compra.`:`${l.length} ${l.length===1?'material':'materiales'} en ${keys.length} ${keys.length===1?'categoría':'categorías'}. Hay suficiente de todo.`)
+    :`${catInfo(invCat).name}: ${cnt} ${cnt===1?'material':'materiales'}. ${vBad.length?(vBad.length===1?'1 necesita':vBad.length+' necesitan')+' compra.':'Hay suficiente de todo.'}`;
+  $('invC').hidden=keys.length<2;
+  $('invC').innerHTML=keys.length<2?'':`<button data-cat="todas" aria-pressed="${invCat==='todas'}">Todas<span class="cnt">${l.length}</span></button>`+keys.map(k=>{const c=catInfo(k);return `<button data-cat="${esc(k)}" aria-pressed="${invCat===k}"><i style="--c:${c.col}"></i>${esc(c.name)}<span class="cnt">${by[k].length}</span></button>`}).join('');
+  $('mats').innerHTML=!l.length?'<p class="mute" style="padding:12px 0">Todavía no hay materiales. Toca “Agregar material” para empezar.</p>'
+    :invCat==='todas'
+      ?keys.map(k=>{const c=catInfo(k),g=by[k],gb=g.filter(lvl).length;return `<div class="cat"><div class="cat-h"><i style="--c:${c.col}"></i><h3>${esc(c.name)}</h3>${gb?`<span class="chip ${g.some(a=>lvl(a)===2)?'bad':'low'}">${gb} por comprar</span>`:''}<span class="mute">${g.length} ${g.length===1?'material':'materiales'}</span></div><div class="cat-l">${g.map(matRow).join('')}</div></div>`}).join('')
+      :`<div class="cat-l" style="margin-top:8px">${view.map(matRow).join('')}</div>`;
+  const nm=Object.fromEntries(view.map(a=>[a.id,a]));
+  $('movH').textContent=invCat==='todas'?'Entradas y salidas':`Entradas y salidas · ${catInfo(invCat).name}`;
+  $('movs').innerHTML=movs().filter(x=>nm[x.item]).slice(0,60).map(x=>`<div class="log"><p class="mute">${esc(nice(x.date))}${invCat==='todas'?' · '+esc(catInfo(nm[x.item].cat).name):''}</p><h3>${x.qty>0?'Entraron':'Salieron'} ${num(Math.abs(x.qty))} ${esc(nm[x.item].unit)} de ${esc(nm[x.item].name)}</h3>${x.note?`<p>${esc(x.note)}</p>`:''}</div>`).join('')||`<p class="mute" style="padding:12px 0">${invCat==='todas'?'Aquí aparecerá lo que entre y salga.':'Todavía no hay movimientos en esta categoría.'}</p>`;
 }
 let mat=null,mSure=false,dir=1;
+function catOptions(selected){
+  const custom=[...new Set(mats().map(a=>a.cat).filter(k=>!CAT_BY[k]))].sort((a,b)=>a.localeCompare(b,'es'));
+  const opts=[...CATS.filter(c=>c.id!=='otros'),...custom.map(k=>catInfo(k)),CAT_BY.otros];
+  $('mtC').innerHTML=opts.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')+'<option value="__otra__">Otra categoría…</option>';
+  $('mtC').value=opts.some(c=>c.id===selected)?selected:'obra';
+  $('mtCOW').hidden=true;$('mtCO').value='';$('mtCO').required=false;
+}
+$('mtC').onchange=()=>{const o=$('mtC').value==='__otra__';$('mtCOW').hidden=!o;$('mtCO').required=o;if(o)$('mtCO').focus()};
 function openMat(id){if(!can())return;mat=mats().find(a=>a.id===id)||null;mSure=false;$('mtD').hidden=!mat;$('mtD').textContent='Quitar';$('mtH').textContent=mat?'Editar material':'Nuevo material';
-  $('mtN').value=mat?.name||'';$('mtU').value=mat?.unit||'';$('mtL').value=mat?.min??'';$('mtQ').value=mat?.left??'';$('dMat').showModal()}
+  $('mtN').value=mat?.name||'';catOptions(mat?mat.cat:(invCat!=='todas'?invCat:'obra'));$('mtU').value=mat?.unit||'';$('mtL').value=mat?.min??'';$('mtQ').value=mat?.left??'';$('dMat').showModal()}
 $('addM').onclick=()=>openMat();
 const bare=({left,...a})=>a;
-$('fMat').onsubmit=async e=>{e.preventDefault();$('dMat').close();const q=+$('mtQ').value||0,name=$('mtN').value.trim(),o=mat?bare(mat):{base:q},id=mat?.id||uid();
-  const jobs=[put('inv',id,{...o,name,unit:$('mtU').value.trim(),min:+$('mtL').value||0})];
+$('fMat').onsubmit=async e=>{e.preventDefault();const rawCat=$('mtC').value==='__otra__'?$('mtCO').value.trim():$('mtC').value;
+  const cat=resolveCat(rawCat||'otros'),q=+$('mtQ').value||0,name=$('mtN').value.trim(),o=mat?bare(mat):{base:q},id=mat?.id||uid();
+  if(invCat!=='todas'&&invCat!==cat)invCat=cat;
+  $('dMat').close();
+  const jobs=[put('inv',id,{...o,name,cat,unit:$('mtU').value.trim(),min:+$('mtL').value||0})];
   if(mat&&q!==mat.left)jobs.push(put('movs',uid(),{item:id,qty:q-mat.left,date:iso(Date.now()),at:Date.now(),note:'Corrección de inventario'}));
   if((await Promise.all(jobs)).every(Boolean)||!db)toast(`${name}: cambios listos.`)};
 $('mtD').onclick=()=>{if(!mSure){mSure=true;$('mtD').textContent='Toca otra vez para quitar';return}const o=bare(mat);$('dMat').close();put('inv',o.id,{...o,deleted:true});toast(`Quitaste ${o.name}.`,()=>put('inv',o.id,{...o,deleted:false}))};
@@ -211,7 +261,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-prj]
   if(q.ir)enter(q.ir);else if(q.prj){enter(q.prj);location.hash='resumen'}else if(q.back)setMeta({deleted:false},q.back);else if('up1'in q)$('plUp').click();else if('new1'in q)$('plNew').click();
   else if(q.kill){if(!q.ok){q.ok=1;b.textContent='No se puede deshacer. Toca otra vez';return}b.disabled=true;b.textContent='Borrando…';try{await purge(q.kill);toast('Proyecto borrado para siempre.')}catch(x){toast('No se pudo borrar todo. Intenta de nuevo.');b.disabled=false;b.textContent='Borrar para siempre';q.ok=''}}});
 
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.up)openUp(b.dataset.up);else if(b.dataset.edit)openEd(b.dataset.edit);else if(b.dataset.mat)openMat(b.dataset.mat);else if(b.dataset.in)openMov(b.dataset.in,1);else if(b.dataset.out)openMov(b.dataset.out,-1);else if(b.dataset.pic)openPic(b.dataset.log,b.dataset.pic);else if('x'in b.dataset)b.closest('dialog').close()});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.up)openUp(b.dataset.up);else if(b.dataset.edit)openEd(b.dataset.edit);else if(b.dataset.mat)openMat(b.dataset.mat);else if(b.dataset.cat){invCat=b.dataset.cat;inventory()}else if(b.dataset.in)openMov(b.dataset.in,1);else if(b.dataset.out)openMov(b.dataset.out,-1);else if(b.dataset.pic)openPic(b.dataset.log,b.dataset.pic);else if('x'in b.dataset)b.closest('dialog').close()});
 $('checks').onchange=e=>{if(can())setMeta({checks:{...meta().checks,[e.target.dataset.c]:e.target.checked}})};
 
 const SEC=['resumen','planos','planeacion','inventario','bitacora'],here=()=>{const q=location.hash.slice(1);return/^plano\//.test(q)?'planos':q==='cronograma'?'planeacion':SEC.includes(q)?q:'proyectos'};
